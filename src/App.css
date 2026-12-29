@@ -73,3 +73,19 @@ table{font-size:13px}th{font-size:11px}td{font-size:13px}.budget-caption{font-si
 .achieved-panel{margin-top:16px;padding:18px}
 .achieved-panel summary{cursor:pointer;color:#c9d2df;font-size:12px;font-weight:600}
 @media(max-width:760px){.goal-values{gap:8px}.goal-monthly-total{align-items:flex-start;gap:12px;flex-direction:column}}
+
+/* Portfolio history chart: Groww-inspired controls, retaining FinanceOS dark styling. */
+.portfolio-history-summary{display:flex;flex-wrap:wrap;gap:28px;margin:18px 0 8px}
+.portfolio-history-summary>div{display:flex;flex-direction:column;gap:5px}
+.portfolio-history-summary small{font-size:10px;color:#8997ac}
+.portfolio-history-summary b{font:600 22px 'Space Grotesk';color:#edf0f7}
+.portfolio-history-summary .history-gain b{color:#48c6a4}
+.portfolio-history-summary .history-loss b{color:#ed8490}
+.history-periods{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.history-periods button{min-width:48px;border:1px solid #303a4e;background:#171f2d;color:#aeb9ca;border-radius:22px;padding:7px 13px;font-size:11px}
+.history-periods button.active{background:#29264b;border-color:#8178c8;color:#c5bdff;font-weight:700}
+.history-chart{height:350px;width:100%;margin-top:10px}
+.history-empty{min-height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;padding:22px;color:#8f9db2}
+.history-empty b{font-size:13px;color:#dce3ed}
+.history-empty span{font-size:11px;line-height:1.6;max-width:440px}
+@media(max-width:760px){.portfolio-history-summary{gap:16px}.portfolio-history-summary b{font-size:18px}.history-periods{gap:6px}.history-periods button{min-width:42px;padding:7px 10px}.history-chart{height:280px}}
