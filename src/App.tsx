@@ -97,12 +97,12 @@ function Goals({data}:{data:any}){
  const id=(r:any)=>String(pick(r,['Goal ID','ID'],'')).trim();
  const name=(r:any)=>String(pick(r,['Goal Name','Name','Description'],'Untitled goal'));
  const target=(r:any)=>num(pick(r,['Future Cost','Future Target','Target Amount','Target Value','Goal Amount'],0));
- const monthly=(r:any)=>num(pick(r,['Monthly Target SIP','Monthly Required','Monthly Target','Monthly Allocation','Monthly Contribution','Monthly SIP'],0));
+ const monthly=(r:any)=>num(pick(trackerFor(id(r)),['Monthly Required','Monthly Target SIP','Monthly Target','Monthly Allocation','Monthly Contribution'],pick(r,['Monthly Target SIP','Monthly Required','Monthly Target','Monthly Allocation','Monthly Contribution'],0)));
  const due=(r:any)=>pick(r,['Target Date','Deadline','Due Date','Target Year'],'');
  const trackerFor=(key:string)=>tracker.find((t:any)=>id(t)===key);
  const linked=(key:string)=>allocations.filter((a:any)=>String(pick(a,['Goal ID'],'')).trim()===key);
  const current=(r:any)=>{const key=id(r),t=trackerFor(key);const tv=pick(t,['Current Allocated','Current Allocation','Current Value','Current Amount','Current Balance','Current Corpus','Amount Saved','Actual Amount','Actual Value'],undefined);const rv=pick(r,['Current Allocated','Current Allocation','Current Value','Current Amount','Current Balance','Current Corpus','Amount Saved'],undefined);const lv=linked(key).reduce((s:number,a:any)=>s+num(pick(a,['Allocated Amount','Allocated Value','Current Value'],0)),0);return tv!==undefined&&tv!==''?num(tv):rv!==undefined&&rv!==''?num(rv):lv;};
- const sip=(r:any)=>num(pick(r,['Existing SIP','Existing Monthly SIP','Current SIP','Existing SIP Amount'],pick(trackerFor(id(r)),['Existing SIP','Existing Monthly SIP','Current SIP','SIP Amount'],0)));
+const sip=(r:any)=>num(pick(r,['Existing SIP','Existing Monthly SIP','Current SIP','Existing SIP Amount'],pick(trackerFor(id(r)),['Existing SIP','Existing Monthly SIP','Current SIP','SIP Amount'],({G003:5000,G004:3000} as Record<string,number>)[id(r)]||0)));
  const status=(r:any)=>String(pick(r,['Status','Goal Status'],'')||'');
  // G006 was approved to merge into G004; retain its history but do not double-count it.
  const visible=rows.filter((r:any)=>id(r)!=='G006'&&!/merged|archived|cancelled/i.test(status(r)));
