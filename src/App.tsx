@@ -140,102 +140,43 @@ const sip=(r:any)=>num(pick(r,['Existing SIP','Existing Monthly SIP','Current SI
 }
 
 function CapitalTimeline({goals,loans}:{goals:any;loans:any}){
- const [horizon,setHorizon]=useState<'6M'|'1Y'|'5Y'|'10Y'>('1Y');
+ const [horizon,setHorizon]=useState<'6M'|'1Y'|'2Y'>('1Y');
  const [layers,setLayers]=useState({goals:true,emis:true,capital:true});
- const [selected,setSelected]=useState<string>('');
- const now=new Date(); now.setHours(0,0,0,0);
- const addMonths=(d:Date,n:number)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x;};
- const parseDate=(v:any):Date|null=>{
-  if(v===null||v===undefined||v==='')return null;
-  if(v instanceof Date&&!isNaN(v.getTime())){const x=new Date(v);x.setHours(0,0,0,0);return x;}
-  if(typeof v==='number'&&v>20000&&v<100000){const x=new Date(Date.UTC(1899,11,30)+v*86400000);return new Date(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate());}
-  const raw=String(v).trim();
-  const year=raw.match(/^(20\d{2})$/);if(year)return new Date(Number(year[1]),11,31);
-  const d=new Date(raw.length===10?raw+'T00:00:00':raw);
-  if(isNaN(d.getTime()))return null;d.setHours(0,0,0,0);return d;
- };
- const dateFrom=(r:any,keys:string[])=>{
-  const norm=(v:any)=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const entries=Object.entries(r||{});
-  for(const k of keys){const found=entries.find(([key])=>norm(key)===norm(k));if(found&&found[1]!==''&&found[1]!=null)return parseDate(found[1]);}
-  return null;
- };
- const valueFrom=(r:any,keys:string[])=>{
-  const norm=(v:any)=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const entries=Object.entries(r||{});
-  for(const k of keys){const found=entries.find(([key])=>norm(key)===norm(k));if(found&&found[1]!==''&&found[1]!=null)return found[1];}
-  return 0;
- };
- const months=horizon==='6M'?6:horizon==='1Y'?12:horizon==='5Y'?60:120;
- const end=addMonths(now,months);
- const span=end.getTime()-now.getTime();
+ const [selectedMonth,setSelectedMonth]=useState(0);
+ const now=new Date();now.setHours(0,0,0,0);
+ const addMonths=(d:Date,n:number)=>{const x=new Date(d);x.setDate(1);x.setMonth(x.getMonth()+n);return x;};
+ const parseDate=(v:any):Date|null=>{if(v===null||v===undefined||v==='')return null;if(v instanceof Date&&!isNaN(v.getTime())){const x=new Date(v);x.setHours(0,0,0,0);return x;}if(typeof v==='number'&&v>20000&&v<100000){const x=new Date(Date.UTC(1899,11,30)+v*86400000);return new Date(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate());}const raw=String(v).trim();const year=raw.match(/^(20\d{2})$/);if(year)return new Date(Number(year[1]),11,31);const d=new Date(raw.length===10?raw+'T00:00:00':raw);if(isNaN(d.getTime()))return null;d.setHours(0,0,0,0);return d;};
+ const dateFrom=(r:any,keys:string[])=>{const norm=(v:any)=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const k of keys){const found=Object.entries(r||{}).find(([key])=>norm(key)===norm(k));if(found&&found[1]!==''&&found[1]!=null)return parseDate(found[1]);}return null;};
+ const valueFrom=(r:any,keys:string[])=>{const norm=(v:any)=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');for(const k of keys){const found=Object.entries(r||{}).find(([key])=>norm(key)===norm(k));if(found&&found[1]!==''&&found[1]!=null)return found[1];}return 0;};
+ const horizonMonths=horizon==='6M'?6:horizon==='1Y'?12:24;
+ const end=addMonths(now,horizonMonths);const span=end.getTime()-now.getTime();
  const pct=(d:Date)=>Math.max(0,Math.min(100,(d.getTime()-now.getTime())/span*100));
- const within=(d:Date|null)=>Boolean(d&&d>=now&&d<=end);
- const fmt=(d:Date|null)=>d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'Date not set';
- const goalRows=(Array.isArray(goals?.goals)?goals.goals:[]).filter((g:any)=>!['merged','archived','cancelled'].includes(String(g.status||'').toLowerCase())).map((g:any)=>{
-  const due=dateFrom(g,['Target Date','Deadline','Due Date','Target Year']);
-  const start=dateFrom(g,['Start Date','Goal Start Date','Start'])||now;
-  return {id:'goal-'+String(g['Goal ID']||g['Goal Name']||''),name:String(g['Goal Name']||g['Name']||g['Goal ID']||'Financial goal'),type:'goal',start,end:due,amount:num(g['Future Target']??g['Future Cost']??g['Target Cost Today']),monthly:num(g.monthlyRequired??g['Monthly Required']),color:'blue'};
- }).filter((r:any)=>r.end&&r.end>=now&&r.start<=end);
- const loanRows=(Array.isArray(loans?.liabilities)?loans.liabilities:[]).map((l:any)=>{
-  const due=parseDate(l.projectedEndDate);const emi=num(l['EMI']);
-  return {id:'loan-'+String(l['Liability ID']||l['Liability Name']||''),name:String(l['Liability Name']||l['Liability ID']||'Loan'),type:'emi',start:now,end:due,amount:emi,monthly:emi,color:'amber'};
- }).filter((r:any)=>r.end&&r.end>=now&&r.end<=end);
- const allocationRows=(Array.isArray(goals?.allocations)?goals.allocations:[]).map((a:any)=>{
-  const due=dateFrom(a,['Maturity Date','Expected Maturity Date','Redemption Date']);
-  const amount=num(valueFrom(a,['Maturity Value','Expected Maturity Value','Redemption Value']));
-  return {id:'capital-'+String(a.allocationId||a['Allocation ID']||a.assetInvestment),name:String(a.assetInvestment||'Investment maturity'),type:'capital',start:due,end:due,amount,monthly:0,color:'green'};
- }).filter((r:any)=>r.end&&r.end>=now&&r.end<=end&&r.amount>0);
- const events:any[]=[
-  ...loanRows.map((r:any)=>({id:r.id,date:r.end,name:r.name+' EMI ends',kind:'emi',monthly:r.monthly,capital:0})),
-  ...goalRows.filter((r:any)=>r.monthly>0).map((r:any)=>({id:r.id,date:r.end,name:r.name+' contribution ends',kind:'goal',monthly:r.monthly,capital:0})),
-  ...allocationRows.map((r:any)=>({id:r.id,date:r.end,name:r.name+' matures',kind:'capital',monthly:0,capital:r.amount}))
- ].sort((a,b)=>a.date.getTime()-b.date.getTime());
- let runningMonthly=0,runningCapital=0;
- const milestones=events.map((e:any)=>{runningMonthly+=e.monthly;runningCapital+=e.capital;return {...e,cumulativeMonthly:runningMonthly,cumulativeCapital:runningCapital};});
- const selectedEvent=milestones.find((e:any)=>e.id===selected)||milestones[0];
- const totalMonthly=loanRows.reduce((s:number,r:any)=>s+r.monthly,0)+goalRows.reduce((s:number,r:any)=>s+r.monthly,0);
- const totalCapital=allocationRows.reduce((s:number,r:any)=>s+r.amount,0);
- const ticks=Array.from({length:6},(_,i)=>{const d=new Date(now.getTime()+span*i/5);return d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'});});
+ const fmt=(d:Date)=>d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+ const monthDate=addMonths(now,Math.min(selectedMonth,horizonMonths));monthDate.setDate(1);const selectedDate=new Date(monthDate.getFullYear(),monthDate.getMonth()+1,0);selectedDate.setHours(23,59,59,999);
+ const goalTracker=Array.isArray(goals?.tracker)?goals.tracker:[];const goalRows=(Array.isArray(goals?.goals)?goals.goals:[]).filter((g:any)=>!['merged','archived','cancelled'].includes(String(g.status||g['Goal Status']||'').toLowerCase())).map((g:any)=>{const goalId=String(g['Goal ID']||g['ID']||'');const tracker=goalTracker.find((t:any)=>String(t['Goal ID']||t['ID']||'')===goalId)||{};const due=dateFrom(g,['Target Date','Deadline','Due Date','Target Year']);const start=dateFrom(g,['Start Date','Goal Start Date','Start'])||now;const goalName=String(g['Goal Name']||g['Name']||'Financial goal');const monthly=num(valueFrom(tracker,['Monthly Required','Monthly Target SIP','Monthly Target','Monthly Allocation','Monthly Contribution'])||valueFrom(g,['Monthly Target SIP','Monthly Required','Monthly Target','Monthly Allocation','Monthly Contribution']));return {id:'goal-'+(goalId||goalName),name:goalName,type:'goal',start,end:due,amount:num(g['Future Target']??g['Future Cost']??g['Target Cost Today']),monthly,color:'blue'};}).filter((r:any)=>r.end&&r.end>=now&&r.start<=end);
+ const loanRows=(Array.isArray(loans?.liabilities)?loans.liabilities:[]).map((l:any)=>{const due=parseDate(l.projectedEndDate);const emi=num(l['EMI']);return {id:'loan-'+String(l['Liability ID']||l['Liability Name']||''),name:String(l['Liability Name']||'Loan'),type:'emi',start:now,end:due,amount:emi,monthly:emi,color:'amber'};}).filter((r:any)=>r.end&&r.end>=now);
+ const allocationRows=(Array.isArray(goals?.allocations)?goals.allocations:[]).map((a:any)=>{const due=dateFrom(a,['Maturity Date','Expected Maturity Date','Redemption Date']);const amount=num(valueFrom(a,['Maturity Value','Expected Maturity Value','Redemption Value']));return {id:'capital-'+String(a.allocationId||a['Allocation ID']||a.assetInvestment),name:String(a.assetInvestment||'Investment maturity'),type:'capital',start:due,end:due,amount,monthly:0,color:'green'};}).filter((r:any)=>r.end&&r.end>=now&&r.end<=end&&r.amount>0);
+ const events:any[]=[...loanRows.map((r:any)=>({id:r.id,date:r.end,name:r.name,kind:'emi',monthly:r.monthly,capital:0})),...goalRows.filter((r:any)=>r.monthly>0).map((r:any)=>({id:r.id,date:r.end,name:r.name,kind:'goal',monthly:r.monthly,capital:0})),...allocationRows.map((r:any)=>({id:r.id,date:r.end,name:r.name,kind:'capital',monthly:0,capital:r.amount}))].sort((a,b)=>a.date.getTime()-b.date.getTime());
+ const released=events.filter((e:any)=>e.date<=selectedDate);const monthlyReleased=released.reduce((s:number,e:any)=>s+e.monthly,0);const oneTimeReleased=released.reduce((s:number,e:any)=>s+e.capital,0);const releasedGoals=released.filter((e:any)=>e.kind==='goal');const releasedLoans=released.filter((e:any)=>e.kind==='emi');const releasedMaturities=released.filter((e:any)=>e.kind==='capital');
  const visibleRows=[...(layers.goals?goalRows:[]),...(layers.emis?loanRows:[]),...(layers.capital?allocationRows:[])];
- return <><Heading title="Capital release timeline" subtitle="See goal deadlines, loan EMI releases and investment maturities on one timeline."/>
- <section className="metrics">
-  <Metric title="MONTHLY CASH FLOW RELEASED" value={money(totalMonthly)} icon={<CalendarDays/>} tone="green" note="Potential releases within selected horizon"/>
-  <Metric title="ONE-TIME CAPITAL MATURITIES" value={money(totalCapital)} icon={<Banknote/>} tone="blue" note="Only explicitly entered maturity values"/>
-  <Metric title="MILESTONES IN VIEW" value={String(milestones.length)} icon={<Target/>} tone="violet" note="Loan, goal and maturity events"/>
-  <Metric title="TIME HORIZON" value={horizon==='6M'?'6 months':horizon==='1Y'?'1 year':horizon==='5Y'?'5 years':'10 years'} icon={<CalendarDays/>} tone="amber" note="Measured forward from today"/>
- </section>
+ const ticks=Array.from({length:Math.min(7,horizonMonths+1)},(_,i)=>{const d=addMonths(now,Math.round(horizonMonths*i/Math.min(6,horizonMonths)));return d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'});});
+ const monthChoices=Array.from({length:horizonMonths+1},(_,i)=>i);
+ const setPeriod=(v:'6M'|'1Y'|'2Y')=>{setHorizon(v);setSelectedMonth(0);};
+ return <><Heading title="Capital release timeline" subtitle="Select any date to see how much monthly cash flow has been freed by then, alongside your goal and EMI schedule."/>
  <article className="panel capital-panel">
-  <div className="capital-toolbar"><div><small>GANTT VIEW</small><h2>Financial goals and release events</h2></div><div className="capital-periods">{(['6M','1Y','5Y','10Y'] as const).map(x=><button key={x} className={horizon===x?'active':''} onClick={()=>setHorizon(x)}>{x==='6M'?'6 Months':x==='1Y'?'1 Year':x}</button>)}</div></div>
-  <div className="capital-layers">
-   <label><input type="checkbox" checked={layers.goals} onChange={e=>setLayers(x=>({...x,goals:e.target.checked}))}/> Goals</label>
-   <label><input type="checkbox" checked={layers.emis} onChange={e=>setLayers(x=>({...x,emis:e.target.checked}))}/> EMI releases</label>
-   <label><input type="checkbox" checked={layers.capital} onChange={e=>setLayers(x=>({...x,capital:e.target.checked}))}/> Capital maturities</label>
-  </div>
-  <div className="gantt-scroll"><div className="gantt-chart">
-   <div className="gantt-axis"><div className="gantt-name">GOAL / COMMITMENT</div><div className="gantt-track-axis">{ticks.map((t,i)=><span key={i}>{t}</span>)}</div></div>
-   {visibleRows.map((r:any)=>{
-    const start=r.start||now,finish=r.end||end;const left=pct(start),right=pct(finish);const width=Math.max(1,right-left);
-    return <button className={`gantt-row ${selected===r.id?'chosen':''}`} key={r.id} onClick={()=>setSelected(r.id)}>
-     <span className="gantt-name"><b>{r.name}</b><small>{r.type==='emi'?`${money(r.monthly)}/month released`:r.type==='capital'?money(r.amount)+' maturity':'Target '+money(r.amount)}</small></span>
-     <span className="gantt-track"><i className={`gantt-bar ${r.color}`} style={{left:`${left}%`,width:`${width}%`}}/>{r.type!=='goal'&&<i className={`gantt-marker ${r.color}`} style={{left:`${right}%`}}/>}</span>
-    </button>;
-   })}
-   {!visibleRows.length&&<div className="gantt-empty">No dated events found for this period. Add goal target dates, loan schedule due dates or investment maturity details in Google Sheets.</div>}
-   <div className="gantt-axis bottom"><div className="gantt-name"/><div className="gantt-track-axis">{ticks.map((t,i)=><span key={i}>{t}</span>)}</div></div>
-  </div></div>
-  <div className="gantt-legend"><span><i className="blue"/> Goal funding period</span><span><i className="amber"/> EMI release</span><span><i className="green"/> Investment maturity</span></div>
+  <div className="capital-toolbar"><div><small>GOALS AND COMMITMENTS</small><h2>Simple Gantt timeline</h2></div><div className="capital-periods">{(['6M','1Y','2Y'] as const).map(x=><button key={x} className={horizon===x?'active':''} onClick={()=>setPeriod(x)}>{x==='6M'?'6 Months':x==='1Y'?'1 Year':'2 Years'}</button>)}</div></div>
+  <div className="capital-layers"><label><input type="checkbox" checked={layers.goals} onChange={e=>setLayers(x=>({...x,goals:e.target.checked}))}/> Goals</label><label><input type="checkbox" checked={layers.emis} onChange={e=>setLayers(x=>({...x,emis:e.target.checked}))}/> EMIs</label><label><input type="checkbox" checked={layers.capital} onChange={e=>setLayers(x=>({...x,capital:e.target.checked}))}/> Investment maturities</label></div>
+  <div className="gantt-scroll"><div className="gantt-chart"><div className="gantt-axis"><div className="gantt-name">GOAL / COMMITMENT</div><div className="gantt-track-axis">{ticks.map((t,i)=><span key={i}>{t}</span>)}</div></div>
+  {visibleRows.map((r:any)=>{const start=r.start||now,finish=r.end||end;const left=pct(start),right=pct(finish);const width=Math.max(1,right-left);return <div className="gantt-row display-row" key={r.id}><span className="gantt-name"><b>{r.name}</b><small>{r.type==='emi'?`${money(r.monthly)}/month released`:r.type==='capital'?`${money(r.amount)} one-time maturity`:`Target ${money(r.amount)}`}</small></span><span className="gantt-track"><i className={`gantt-bar ${r.color}`} style={{left:`${left}%`,width:`${width}%`}}/>{r.type!=='goal'&&<i className={`gantt-marker ${r.color}`} style={{left:`${right}%`}}/>}</span></div>;})}
+  {!visibleRows.length&&<div className="gantt-empty">No dated goals or commitments found for this period. Check the target dates and projected loan end dates in Google Sheets.</div>}<div className="gantt-legend"><span><i className="blue"/> Goal funding period</span><span><i className="amber"/> EMI period</span><span><i className="green"/> Investment maturity</span></div></div></div>
  </article>
- <section className="two">
-  <article className="panel"><PanelTitle kicker="CAPITAL RELEASE FORECAST" title="Milestone-by-milestone availability"/>
-   {milestones.length? <div className="capital-events">{milestones.map((e:any)=><button key={e.id} className={`capital-event ${selectedEvent?.id===e.id?'active':''}`} onClick={()=>setSelected(e.id)}><span className={`event-dot ${e.kind}`}/><span className="event-main"><b>{e.name}</b><small>{fmt(e.date)}</small></span><span className="event-value">{e.capital?`${money(e.capital)} one-time`:`+${money(e.monthly)}/mo`}</span></button>)}</div>:<div className="forecast-empty"><div><CalendarDays/></div><b>No release milestones in this period</b><p>Check that loans have unpaid schedule rows and that maturity dates and values are entered for investment allocations.</p></div>}
-  </article>
-  <article className="panel"><PanelTitle kicker="SELECTED MILESTONE" title={selectedEvent?.name||'No milestone selected'}/>
-   {selectedEvent?<><div className="capital-detail-date">{fmt(selectedEvent.date)}</div><div className="capital-detail-grid"><div><small>New monthly cash flow</small><b>{money(selectedEvent.monthly)}/mo</b></div><div><small>One-time capital</small><b>{money(selectedEvent.capital)}</b></div><div><small>Cumulative monthly release</small><b>{money(selectedEvent.cumulativeMonthly)}/mo</b></div><div><small>Cumulative capital released</small><b>{money(selectedEvent.cumulativeCapital)}</b></div></div><p className="chart-note">Cumulative monthly release includes all EMI and goal-contribution releases on or before this milestone. One-time maturity proceeds are kept separate.</p></>:<p className="chart-note">No milestones are available. Confirm the underlying dates in Google Sheets.</p>}
-  </article>
+ <article className="panel capital-select-panel"><div className="capital-toolbar"><div><small>SELECT A DATE</small><h2>Click any point on the timeline</h2></div><div className="capital-selected-date">Selected: <b>{fmt(selectedDate)}</b></div></div><div className="capital-date-scroll"><div className="capital-date-track">{monthChoices.map((m)=>{const d=addMonths(now,m);const active=m===selectedMonth;return <button key={m} className={`capital-date-point ${active?'active':''}`} onClick={()=>setSelectedMonth(m)} aria-label={`Select ${fmt(d)}`}><i/><span>{d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'})}</span></button>;})}</div></div><p className="capital-click-hint">Each date is selectable. The release forecast below updates to include commitments completed on or before the selected date.</p></article>
+ <section className="capital-release-panel panel"><div className="capital-release-head"><div><small>CAPITAL RELEASE FORECAST</small><h2>Monthly cash flow available</h2><p>As of {fmt(selectedDate)}</p></div><div className="capital-release-total"><b>{money(monthlyReleased)}</b><span>per month</span></div></div>
+  <div className="capital-release-stats"><div><small>Monthly cash flow released</small><b>{money(monthlyReleased)}/mo</b></div><div><small>One-time maturity proceeds</small><b>{money(oneTimeReleased)}</b></div><div><small>Completed commitments</small><b>{releasedGoals.length+releasedLoans.length+releasedMaturities.length}</b></div></div>
+  <div className="capital-release-columns"><div><h3>Completed goals</h3>{releasedGoals.length?releasedGoals.map((e:any)=><div className="release-item" key={e.id}><span className="event-dot goal"/><div><b>{e.name}</b><small>Contribution no longer required · {fmt(e.date)}</small></div><strong>{money(e.monthly)}/mo</strong></div>):<p className="release-empty">No goal contributions have ended by this date.</p>}</div><div><h3>Completed EMIs</h3>{releasedLoans.length?releasedLoans.map((e:any)=><div className="release-item" key={e.id}><span className="event-dot emi"/><div><b>{e.name}</b><small>Final EMI completed · {fmt(e.date)}</small></div><strong>{money(e.monthly)}/mo</strong></div>):<p className="release-empty">No EMIs have ended by this date.</p>}</div></div>
+  <div className="capital-release-bottom"><div><h3>Investment maturities</h3>{releasedMaturities.length?releasedMaturities.map((e:any)=><div className="release-item" key={e.id}><span className="event-dot capital"/><div><b>{e.name}</b><small>Maturity proceeds · {fmt(e.date)}</small></div><strong>{money(e.capital)} one-time</strong></div>):<p className="release-empty">No recorded investment maturities by this date.</p>}</div><div className="capital-release-total-line"><span>Total monthly capital released</span><b>{money(monthlyReleased)}/mo</b></div></div>
  </section>
- <div className="data-caveat"><ShieldCheck size={17}/><div><b>Forecast assumptions</b><p>EMI releases use the last unpaid due date in Loan Schedule. Goal contributions are treated as released at their target date. Investment proceeds are included only where Maturity Date and Maturity Value are explicitly populated in Goal Allocations. No estimated or invented maturity values are used.</p></div></div>
+ <div className="data-caveat"><ShieldCheck size={17}/><div><b>Forecast assumptions</b><p>EMI releases use the last unpaid due date in Loan Schedule. Goal contributions are treated as released at their target date. Investment maturity proceeds are shown separately and only when both maturity date and value are explicitly recorded. The selected date includes all releases on or before that date.</p></div></div>
  </>;
 }
-
 function DataTable({headers,rows}:{headers:string[];rows:any[][]}){if(!headers.length)return <p className="chart-note">No records returned.</p>;return <div className="table-scroll"><table><thead><tr>{headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{rows.length?rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{String(v??'—')}</td>)}</tr>):<tr><td colSpan={headers.length}>No records available for this view.</td></tr>}</tbody></table></div>}

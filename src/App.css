@@ -140,3 +140,43 @@ table{font-size:13px}th{font-size:11px}td{font-size:13px}.budget-caption{font-si
 .capital-detail-grid small{display:block;color:#8997ab;font-size:8px}
 .capital-detail-grid b{display:block;color:#e6ecf5;font:600 12px 'Space Grotesk';margin-top:6px;overflow-wrap:anywhere}
 @media(max-width:760px){.capital-toolbar{align-items:flex-start}.capital-periods{width:100%}.capital-periods button{flex:1}.capital-layers{gap:12px}.gantt-chart{min-width:620px}.capital-detail-grid{gap:7px}}
+
+/* Interactive date selection and capital release forecast */
+.capital-select-panel{margin:15px 0}
+.capital-selected-date{padding:9px 12px;background:#1a2636;border:1px solid #303b4e;border-radius:8px;color:#98a6ba;font-size:10px}
+.capital-selected-date b{color:#e7edf7;margin-left:5px}
+.capital-date-scroll{overflow-x:auto;padding:13px 2px 4px}
+.capital-date-track{display:flex;min-width:max-content;align-items:flex-start;gap:0;position:relative;padding:0 8px}
+.capital-date-track:before{content:'';position:absolute;left:8px;right:8px;top:7px;height:3px;border-radius:4px;background:#344155}
+.capital-date-point{position:relative;z-index:1;display:flex;flex:1;min-width:49px;align-items:center;flex-direction:column;gap:8px;padding:0 2px 7px;border:0;background:transparent;color:#8290a5;cursor:pointer}
+.capital-date-point i{width:15px;height:15px;border-radius:50%;background:#64748b;border:3px solid #192332;box-shadow:0 0 0 1px #64748b;transition:all .15s}
+.capital-date-point span{font-size:9px;white-space:nowrap}
+.capital-date-point:hover i{background:#9dbdff;box-shadow:0 0 0 3px #365b88}
+.capital-date-point.active i{background:#65a3ff;box-shadow:0 0 0 4px #294c78}
+.capital-date-point.active span{color:#9ec4ff;font-weight:700}
+.capital-click-hint{color:#8290a5;font-size:10px;margin:8px 0 0}
+.capital-release-panel{margin-bottom:15px}
+.capital-release-head{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.capital-release-head small{font-size:8px;letter-spacing:1.3px;color:#8794a9;font-weight:700}
+.capital-release-head h2{font:600 17px 'Space Grotesk';color:#e9edf5;margin-top:5px}
+.capital-release-head p{color:#8c9ab0;font-size:10px;margin-top:5px}
+.capital-release-total{text-align:right}
+.capital-release-total b{display:block;color:#54c9a7;font:700 25px 'Space Grotesk'}
+.capital-release-total span{display:block;color:#8794a9;font-size:10px;margin-top:3px}
+.capital-release-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.capital-release-stats>div{background:#1a2332;border:1px solid #2a3548;border-radius:8px;padding:12px;min-width:0}
+.capital-release-stats small{display:block;color:#8997ab;font-size:9px}
+.capital-release-stats b{display:block;color:#e6ecf5;font:600 13px 'Space Grotesk';margin-top:7px;overflow-wrap:anywhere}
+.capital-release-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.capital-release-columns h3,.capital-release-bottom h3{color:#b8c4d5;font-size:11px;margin:2px 0 9px}
+.release-item{display:flex;align-items:center;gap:9px;padding:11px 8px;border-bottom:1px solid #293448;min-width:0}
+.release-item>div{flex:1;min-width:0}
+.release-item b{display:block;color:#e0e6f0;font-size:10px;overflow-wrap:anywhere}
+.release-item small{display:block;color:#8491a6;font-size:8px;margin-top:4px}
+.release-item strong{color:#55c9a8;font:600 10px 'Space Grotesk';white-space:nowrap}
+.release-empty{color:#8391a6;font-size:10px;padding:12px 8px;background:#192332;border-radius:7px}
+.capital-release-bottom{margin-top:18px;padding-top:15px;border-top:1px solid #2a3548}
+.capital-release-total-line{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px;padding:14px;background:#192a2d;border:1px solid #28534d;border-radius:8px;color:#a9b9c3;font-size:11px}
+.capital-release-total-line b{color:#55c9a8;font:700 16px 'Space Grotesk';white-space:nowrap}
+.gantt-row.display-row{cursor:default}
+@media(max-width:760px){.capital-release-stats{grid-template-columns:1fr 1fr}.capital-release-columns{grid-template-columns:1fr;gap:16px}.capital-release-total b{font-size:21px}.capital-release-total-line{align-items:flex-start;flex-direction:column}.capital-date-point{min-width:54px}}
